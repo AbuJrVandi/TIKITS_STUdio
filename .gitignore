@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+.data/
+test-results/
+playwright-report/
+tests/private/
+*.log
+.npm-cache/
