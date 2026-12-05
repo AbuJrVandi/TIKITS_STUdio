@@ -44,16 +44,19 @@ function processJob(job:Job,data:Record<string,unknown>,onDone:(result:{tickets:
 }
 export const app=express();
 app.disable('x-powered-by');
+if(config.onRender)app.set('trust proxy',1);
+const allowedHosts=new Set(['localhost','127.0.0.1','[',...(config.publicOrigin?[new URL(config.publicOrigin).hostname]:[])]);
+const allowedOrigins=new Set(['http://localhost:5173','http://127.0.0.1:5173',`http://localhost:${config.port}`,`http://127.0.0.1:${config.port}`,...(config.publicOrigin?[config.publicOrigin]:[])]);
 app.use(helmet({contentSecurityPolicy:{directives:{defaultSrc:["'self'"],scriptSrc:["'self'"],styleSrc:["'self'","'unsafe-inline'"],imgSrc:["'self'","blob:","data:"],frameSrc:["'self'","blob:"],objectSrc:["'none'"],upgradeInsecureRequests:null}},crossOriginEmbedderPolicy:false}));
 app.use('/api',(req,res,next)=>{
   res.setHeader('Cache-Control','no-store');
   const host=(req.headers.host||'').split(':')[0];
-  if(!['localhost','127.0.0.1','['].includes(host)) return res.status(403).json({error:'Local access only.'});
+  if(!allowedHosts.has(host.toLowerCase())) return res.status(403).json({error:'This host is not configured for the studio.'});
   const origin=req.headers.origin;
-  if(req.headers['sec-fetch-site']==='cross-site' || (origin && !['http://localhost:5173','http://127.0.0.1:5173',`http://localhost:${config.port}`,`http://127.0.0.1:${config.port}`].includes(origin))) return res.status(403).json({error:'Cross-origin access is blocked.'});
+  if(req.headers['sec-fetch-site']==='cross-site' || (origin && !allowedOrigins.has(origin))) return res.status(403).json({error:'Cross-origin access is blocked.'});
   const cookie=req.headers.cookie?.match(/(?:^|;\s*)tikits_session=([a-f0-9]{64})(?:;|$)/)?.[1];
   res.locals.owner=cookie||randomBytes(32).toString('hex');
-  if(!cookie)res.cookie('tikits_session',res.locals.owner,{httpOnly:true,sameSite:'strict',path:'/',maxAge:config.ttl});
+  if(!cookie)res.cookie('tikits_session',res.locals.owner,{httpOnly:true,secure:config.onRender,sameSite:'strict',path:'/',maxAge:config.ttl});
   next();
 });
 app.use('/api',rateLimit({windowMs:60_000,limit:240,standardHeaders:'draft-8',legacyHeaders:false,message:{error:'Too many requests. Please wait a minute.'}}));

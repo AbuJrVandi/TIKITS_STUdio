@@ -70,3 +70,7 @@ PDFKit embeds the original artwork once per PDF and places each source QR image 
 The initial extraction profile targets the labelled TIKITS physical-ticket layout in the supplied reference. Scanned PDFs without text, changed layouts, encrypted PDFs and tickets without the expected labels require review or are not supported. QR regions that cannot be confidently located or decoded are flagged. Production output requires every ticket to have a unique readable QR and a confirmed four-digit code.
 
 Dependencies are installed from npm and reviewed by npm's advisory audit during installation. This is a point-in-time result, not a guarantee that packages have no vulnerabilities; run `npm audit` when updating dependencies.
+
+## Render deployment
+
+Use build command `npm ci && npm run build` and start command `npm run start`. On Render the server binds to `0.0.0.0` and uses the supplied `PORT`. API access accepts the Render external URL automatically; set `PUBLIC_URL` for a custom domain. Use `/api/health` as the health check path. Uploaded tickets are processed on the hosted server and temporary jobs expire or are lost on restart.
